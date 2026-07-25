@@ -1,0 +1,6 @@
+{
+  "sanction": {
+    "type": "avertissement",
+    "timeoutDuration": 10
+  }
+}
