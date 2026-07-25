@@ -43,7 +43,7 @@ Render va détecter le `render.yaml` automatiquement. Vérifie quand même ces p
 | **Name** | `anti-everyone-bot` |
 | **Region** | Frankfurt (EU) ou celle la plus proche |
 | **Branch** | `main` |
-| **Build Command** | `npm install -g pnpm@10 && pnpm install --frozen-lockfile && pnpm --filter @workspace/api-server run build` |
+| **Build Command** | `npx --yes pnpm@10 install --frozen-lockfile && npx --yes pnpm@10 --filter @workspace/api-server run build` |
 | **Start Command** | `node --enable-source-maps ./artifacts/api-server/dist/index.mjs` |
 | **Instance Type** | Free |
 
