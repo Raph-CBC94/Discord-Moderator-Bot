@@ -1,5 +1,6 @@
 import app from "./app";
 import { logger } from "./lib/logger";
+import { startDiscordBot } from "./discord/bot.js";
 
 const rawPort = process.env["PORT"];
 
@@ -22,4 +23,9 @@ app.listen(port, (err) => {
   }
 
   logger.info({ port }, "Server listening");
+});
+
+// Start Discord bot (non-blocking — server stays up even if bot fails)
+startDiscordBot().catch((err) => {
+  logger.error({ err }, "Erreur lors du démarrage du bot Discord");
 });
