@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: anti-everyone-bot
+    runtime: node
+    buildCommand: npm install -g pnpm@10 && pnpm install --frozen-lockfile && pnpm --filter @workspace/api-server run build
+    startCommand: node --enable-source-maps ./artifacts/api-server/dist/index.mjs
+    healthCheckPath: /api/healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DISCORD_CLIENT_ID
+        value: 1530684929439043664
+      - key: DISCORD_GUILD_ID
+        value: 1530168178955653292
+      - key: DISCORD_BOT_TOKEN
+        sync: false  # à renseigner manuellement dans le dashboard Render
