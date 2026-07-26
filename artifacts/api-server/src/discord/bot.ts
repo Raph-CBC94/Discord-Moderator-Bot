@@ -86,6 +86,18 @@ const commands = [
     .setDescription("Affiche la sanction actuellement configurée")
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
     .setDMPermission(false),
+
+  new SlashCommandBuilder()
+    .setName("logs")
+    .setDescription("Définit ou affiche le salon où les logs de sanctions sont envoyés")
+    .addChannelOption((o) =>
+      o
+        .setName("salon")
+        .setDescription("Le salon texte qui recevra les logs (laisser vide pour voir la config actuelle)")
+        .setRequired(false)
+    )
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+    .setDMPermission(false),
 ];
 
 // ─── Application de la sanction ───────────────────────────────────────────────
@@ -238,7 +250,7 @@ export async function startDiscordBot(): Promise<void> {
       logger.warn({ err }, "Impossible de supprimer le message — le bot a-t-il la permission Gérer les messages ?");
     }
 
-    // Envoyer un embed de log dans le même channel
+    // Envoyer l'embed de log dans le salon configuré (ou le même salon par défaut)
     const embed = new EmbedBuilder()
       .setColor(Colors.Red)
       .setTitle("🚫 @everyone bloqué")
@@ -246,7 +258,7 @@ export async function startDiscordBot(): Promise<void> {
         `**${message.author.tag}** a tenté d'utiliser \`@everyone\` / \`@here\` sans autorisation.`
       )
       .addFields(
-        { name: "Salon", value: `#${channelName}`, inline: true },
+        { name: "Salon", value: `<#${message.channel.id}>`, inline: true },
         { name: "Message supprimé", value: deleted ? "✅ Oui" : "❌ Non (permission manquante)", inline: true },
         { name: "Sanction appliquée", value: sanctionResult, inline: false }
       )
@@ -254,7 +266,12 @@ export async function startDiscordBot(): Promise<void> {
       .setTimestamp();
 
     try {
-      await message.channel.send({ embeds: [embed] });
+      let logChannel = message.channel;
+      if (config.logChannelId) {
+        const fetched = await message.guild.channels.fetch(config.logChannelId);
+        if (fetched?.isTextBased()) logChannel = fetched as typeof message.channel;
+      }
+      await logChannel.send({ embeds: [embed] });
     } catch {
       // Pas les permissions pour envoyer dans ce salon
     }
@@ -424,6 +441,42 @@ export async function startDiscordBot(): Promise<void> {
 
           await interaction.editReply(
             `⚖️ **Sanction actuellement configurée :**\n${label}${detail}\n\nUtilise \`/configurer-sanction\` pour la modifier.`
+          );
+          break;
+        }
+
+        // ── /logs ──────────────────────────────────────────────────────────
+        case "logs": {
+          await interaction.deferReply({ ephemeral: true });
+          const config = await loadConfig();
+          const channelOption = interaction.options.getChannel("salon");
+
+          // Aucun argument → afficher la config actuelle
+          if (!channelOption) {
+            if (!config.logChannelId) {
+              await interaction.editReply(
+                "📋 **Salon de logs :** aucun configuré.\n\nLes embeds sont envoyés dans le salon où l'infraction a eu lieu.\n\nUtilise `/logs salon:#ton-salon` pour définir un salon dédié."
+              );
+            } else {
+              await interaction.editReply(
+                `📋 **Salon de logs configuré :** <#${config.logChannelId}>\n\nTous les embeds de sanctions y sont envoyés.\n\nUtilise \`/logs salon:#autre-salon\` pour changer, ou \`/logs\` sans argument pour voir cette info.`
+              );
+            }
+            break;
+          }
+
+          // Vérifier que c'est bien un salon textuel
+          const guildChannel = await guild.channels.fetch(channelOption.id);
+          if (!guildChannel?.isTextBased()) {
+            await interaction.editReply("❌ Ce salon n'est pas un salon textuel.");
+            break;
+          }
+
+          config.logChannelId = channelOption.id;
+          await saveConfig(config);
+
+          await interaction.editReply(
+            `✅ **Salon de logs défini sur <#${channelOption.id}>**\n\nDésormais, tous les embeds de sanctions seront envoyés dans ce salon au lieu du salon de l'infraction.`
           );
           break;
         }

@@ -15,6 +15,7 @@ export interface DiscordConfig {
     type: SanctionType;
     timeoutDuration: number; // en minutes, uniquement pour "timeout"
   };
+  logChannelId: string | null; // salon où envoyer les logs, null = même salon
 }
 
 const DEFAULT_CONFIG: DiscordConfig = {
@@ -22,6 +23,7 @@ const DEFAULT_CONFIG: DiscordConfig = {
     type: "avertissement",
     timeoutDuration: 10,
   },
+  logChannelId: null,
 };
 
 export async function loadConfig(): Promise<DiscordConfig> {
@@ -31,7 +33,9 @@ export async function loadConfig(): Promise<DiscordConfig> {
       return DEFAULT_CONFIG;
     }
     const raw = await readFile(CONFIG_FILE, "utf-8");
-    return JSON.parse(raw) as DiscordConfig;
+    const parsed = JSON.parse(raw) as Partial<DiscordConfig>;
+    // Fusionner avec les valeurs par défaut pour les nouvelles clés
+    return { ...DEFAULT_CONFIG, ...parsed };
   } catch (err) {
     logger.error({ err }, "Impossible de charger la config Discord, utilisation des valeurs par défaut");
     return DEFAULT_CONFIG;
