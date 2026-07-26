@@ -210,15 +210,7 @@ export async function startDiscordBot(): Promise<void> {
         ? (message.channel.name ?? "inconnu")
         : "inconnu";
 
-    // Supprimer le message
-    try {
-      await message.delete();
-    } catch (err) {
-      logger.warn({ err }, "Impossible de supprimer le message");
-      return;
-    }
-
-    // Appliquer la sanction
+    // Appliquer la sanction EN PREMIER (avant la suppression)
     let sanctionResult = "";
     try {
       sanctionResult = await applySanction(
@@ -229,7 +221,16 @@ export async function startDiscordBot(): Promise<void> {
       );
     } catch (err) {
       logger.error({ err }, "Erreur lors de l'application de la sanction");
-      sanctionResult = `❌ Sanction échouée pour ${message.author.tag} (permissions insuffisantes du bot ?).`;
+      sanctionResult = `❌ Sanction échouée pour ${message.author.tag} — vérifie les permissions du bot (Gérer les rôles, Modérer, Expulser, Bannir).`;
+    }
+
+    // Supprimer le message (séparé de la sanction)
+    let deleted = false;
+    try {
+      await message.delete();
+      deleted = true;
+    } catch (err) {
+      logger.warn({ err }, "Impossible de supprimer le message — le bot a-t-il la permission Gérer les messages ?");
     }
 
     // Envoyer un embed de log dans le même channel
@@ -241,6 +242,7 @@ export async function startDiscordBot(): Promise<void> {
       )
       .addFields(
         { name: "Salon", value: `#${channelName}`, inline: true },
+        { name: "Message supprimé", value: deleted ? "✅ Oui" : "❌ Non (permission manquante)", inline: true },
         { name: "Sanction appliquée", value: sanctionResult, inline: false }
       )
       .setThumbnail(message.author.displayAvatarURL())

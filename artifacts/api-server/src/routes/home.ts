@@ -345,7 +345,7 @@ router.get("/", (_req, res) => {
       <h1>Anti Everyone Bot</h1>
       <p>Protège ton serveur Discord contre les pings @everyone non autorisés. Suppression automatique + sanctions configurables.</p>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="https://discord.com/api/oauth2/authorize?client_id=1530684929439043664&permissions=268435456&scope=bot+applications.commands">
+        <a class="btn btn-primary" href="https://discord.com/api/oauth2/authorize?client_id=1530684929439043664&permissions=1342193478&scope=bot+applications.commands">
           ➕ Ajouter au serveur
         </a>
         <a class="btn btn-ghost" href="/api/healthz">
