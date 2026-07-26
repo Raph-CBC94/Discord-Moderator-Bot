@@ -198,8 +198,10 @@ export async function startDiscordBot(): Promise<void> {
     // Ignorer les bots et les messages hors serveur
     if (message.author.bot || !message.guild || !message.member) return;
 
-    // Vérifier si le message contient @everyone ou @here
-    if (!message.mentions.everyone) return;
+    // Vérifier si le message contient @everyone ou @here dans le contenu brut
+    // (message.mentions.everyone est false quand la permission est bloquée)
+    const content = message.content ?? "";
+    if (!content.includes("@everyone") && !content.includes("@here")) return;
 
     // Si le membre a la permission MENTION_EVERYONE → autorisé, on laisse passer
     if (message.member.permissions.has(PermissionFlagsBits.MentionEveryone)) return;
