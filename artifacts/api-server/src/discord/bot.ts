@@ -171,12 +171,15 @@ export async function startDiscordBot(): Promise<void> {
   // Enregistrement des commandes slash
   const rest = new REST({ version: "10" }).setToken(token);
   try {
-    await rest.put(Routes.applicationGuildCommands(clientId, guildId), {
+    const registered = await rest.put(Routes.applicationGuildCommands(clientId, guildId), {
       body: commands.map((cmd) => cmd.toJSON()),
-    });
-    logger.info("Commandes slash Discord enregistrées");
+    }) as unknown[];
+    logger.info(
+      { count: registered.length, clientId, guildId },
+      "Commandes slash Discord enregistrées"
+    );
   } catch (err) {
-    logger.error({ err }, "Échec de l'enregistrement des commandes Discord");
+    logger.error({ err, clientId, guildId }, "Échec de l'enregistrement des commandes Discord");
     return;
   }
 
